@@ -217,6 +217,7 @@ Language models:
   - GPT-3.5
   - GPT-4
   - Gemini Pro
+  - [MiniMax](https://www.minimax.io/) (M2.7, M2.7-highspeed, M2.5, M2.5-highspeed)
 
 Multi-modal models:
 

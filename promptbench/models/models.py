@@ -1049,6 +1049,101 @@ class HuggingFaceModel(LMMBaseModel):
         out = self.tokenizer.decode(outputs[0])
         return out[len(input_text):]
 
+class MiniMaxModel(LMMBaseModel):
+    """
+    Language model class for interfacing with MiniMax's models via OpenAI-compatible API.
+
+    Inherits from LMMBaseModel and sets up a model interface for MiniMax models.
+
+    Parameters:
+    -----------
+    model : str
+        The name of the MiniMax model.
+    max_new_tokens : int
+        The maximum number of new tokens to be generated.
+    temperature : float
+        The temperature for text generation (default is 0).
+    system_prompt : str
+        The system prompt to be used (default is None).
+    api_key : str
+        The MiniMax API key (default is None).
+
+    Methods:
+    --------
+    predict(input_text)
+        Predicts the output based on the given input text using the MiniMax model.
+    """
+    def __init__(self, model_name, max_new_tokens, temperature, system_prompt, api_key):
+        super(MiniMaxModel, self).__init__(model_name, max_new_tokens, temperature)
+        self.api_key = api_key
+        self.system_prompt = system_prompt
+
+    def predict(self, input_text, **kwargs):
+
+        import os
+        import openai as _openai
+
+        api_key = self.api_key or os.environ.get("MINIMAX_API_KEY")
+        if not api_key:
+            raise ValueError(
+                "MiniMax API key is required. Pass it via api_key parameter "
+                "or set the MINIMAX_API_KEY environment variable."
+            )
+
+        client = _openai.OpenAI(
+            api_key=api_key,
+            base_url="https://api.minimax.io/v1",
+        )
+
+        if self.system_prompt is None:
+            system_messages = {'role': "system", 'content': "You are a helpful assistant."}
+        else:
+            system_messages = {'role': "system", 'content': self.system_prompt}
+
+        if isinstance(input_text, list):
+            messages = input_text
+        elif isinstance(input_text, dict):
+            messages = [input_text]
+        else:
+            messages = [{"role": "user", "content": input_text}]
+
+        messages.insert(0, system_messages)
+
+        # extra parameters
+        n = kwargs['n'] if 'n' in kwargs else 1
+        temperature = kwargs['temperature'] if 'temperature' in kwargs else self.temperature
+        max_new_tokens = kwargs['max_new_tokens'] if 'max_new_tokens' in kwargs else self.max_new_tokens
+
+        # MiniMax requires temperature in (0.0, 1.0]
+        if temperature <= 0:
+            temperature = 0.01
+        elif temperature > 1.0:
+            temperature = 1.0
+
+        response = client.chat.completions.create(
+            model=self.model_name,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_new_tokens,
+            n=n,
+        )
+
+        content = response.choices[0].message.content
+        # Strip MiniMax thinking tags if present, keep original if stripping yields empty
+        if content and "<think>" in content and "</think>" in content:
+            import re
+            stripped = re.sub(r"<think>.*?</think>\s*", "", content, flags=re.DOTALL).strip()
+            if stripped:
+                content = stripped
+
+        if n > 1:
+            result = [choice.message.content for choice in response.choices]
+        else:
+            result = content
+
+        return result
+
+
 class CustomAPIModel(LMMBaseModel):
     """
     Language model class for interfacing with custom API models.

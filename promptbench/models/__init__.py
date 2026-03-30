@@ -10,6 +10,7 @@ MODEL_LIST = {
     PhiModel: ['phi-1.5', 'phi-2'],
     PaLMModel: ['palm'],
     OpenAIModel: ['gpt-3.5-turbo', 'gpt-4', 'gpt-4-1106-preview', 'gpt-3.5-turbo-1106', 'gpt-4-0125-preview', 'gpt-3.5-turbo-0125', 'gpt-4-turbo', 'gpt-4o'],
+    MiniMaxModel: ['MiniMax-M2.7', 'MiniMax-M2.7-highspeed', 'MiniMax-M2.5', 'MiniMax-M2.5-highspeed'],
     VicunaModel: ['vicuna-7b', 'vicuna-13b', 'vicuna-13b-v1.3'],
     UL2Model: ['google/flan-ul2'],
     GeminiModel: ['gemini-pro'],
@@ -94,7 +95,7 @@ class LLMModel(object):
         if model_class:
             if model_class == LlamaModel or model_class == VicunaModel:
                 return model_class(self.model_name, max_new_tokens, temperature, device, dtype, system_prompt, model_dir)
-            elif model_class in [OpenAIModel]:
+            elif model_class in [OpenAIModel, MiniMaxModel]:
                 return model_class(self.model_name, max_new_tokens, temperature, system_prompt, api_key)
             elif model_class in [PaLMModel, GeminiModel]:
                 return model_class(self.model_name, max_new_tokens, temperature, api_key)
